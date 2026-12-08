@@ -1,12 +1,12 @@
 # =======================================================
-# Render Blueprint Configuration for Whatomate
+# Render Blueprint Configuration for OneSuit
 # Docs: https://render.com/docs/blueprint-spec
 # =======================================================
 version: "1"
 
 services:
   # -------------------------------------------------------
-  # 1. Whatomate Backend API (Go Web Service)
+  # 1. OneSuit Backend API (Go Web Service)
   # -------------------------------------------------------
   - type: web
     name: whatomate-backend
@@ -14,10 +14,10 @@ services:
     rootDir: backend
     plan: starter
     region: oregon
-    buildCommand: go build -ldflags="-s -w" -o whatomate ./cmd/whatomate
+    buildCommand: go build -ldflags="-s -w" -o onesuit ./cmd/onesuit
     # backend/config.toml is git-ignored (local secrets), so start from the
     # committed template; every setting below overrides it.
-    startCommand: ./whatomate server -config config.example.toml -migrate
+    startCommand: ./onesuit server -config config.example.toml -migrate
     healthCheckPath: /health
     envVars:
       - key: PORT
@@ -41,10 +41,9 @@ services:
         value: https://one-suit-roan.vercel.app
       - key: WHATOMATE_SERVER__ALLOWED_ORIGINS
         value: https://one-suit-roan.vercel.app
+      # Existing Render Postgres (onesuitdb), Internal Database URL.
       - key: WHATOMATE_DATABASE__URL
-        fromDatabase:
-          name: whatomate-db
-          property: connectionString
+        value: postgresql://onesuitdb_user:z9aRohdR6uV0WsicutMD2d1nHTuNiOXX@dpg-dcbv83favr4c73enamc0-a/onesuitdb
       - key: WHATOMATE_REDIS__URL
         fromService:
           type: keyvalue
@@ -80,7 +79,7 @@ services:
     ipAllowList: [] # only reachable from your Render services
 
   # -------------------------------------------------------
-  # 2. Whatomate Frontend Client (React Vite SPA)
+  # 2. OneSuit Frontend Client (React Vite SPA)
   # -------------------------------------------------------
   - type: web
     name: whatomate-frontend
@@ -107,11 +106,7 @@ services:
         value: /api
 
 # -------------------------------------------------------
-# 3. Managed PostgreSQL Database (Render Free Tier)
+# 3. PostgreSQL
+# The database (onesuitdb) already exists in Render, so it is not declared
+# here; declaring it would make the Blueprint create a second, empty one.
 # -------------------------------------------------------
-databases:
-  - name: whatomate-db
-    plan: free
-    region: oregon # same region as the backend so the internal URL works
-    databaseName: whatomate
-    user: whatomate
